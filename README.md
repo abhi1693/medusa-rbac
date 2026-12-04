@@ -34,13 +34,13 @@ Requires Medusa **2.22.2 or newer** and Node.js **22.22.0 or newer**. Validation
 Install the versioned package from npm:
 
 ```sh
-npm install @abhi1693/medusa-rbac@0.0.1
+npm install @abhi1693/medusa-rbac@0.0.4
 ```
 
 The npm package includes built server, Admin and storefront-client exports. Published GitHub releases provide the same package as a downloadable archive, with checksums and build provenance:
 
 ```sh
-npm install 'https://github.com/abhi1693/medusa-rbac/releases/download/v0.0.1/abhi1693-medusa-rbac-0.0.1.tgz'
+npm install 'https://github.com/abhi1693/medusa-rbac/releases/download/v0.0.4/abhi1693-medusa-rbac-0.0.4.tgz'
 ```
 
 To install a source revision, use Git pinned to a reviewed commit:
