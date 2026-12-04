@@ -139,6 +139,9 @@
     "access": "public"
   },
   "overrides": {
+    "@medusajs/dashboard@2.22.2": {
+      "react-router-dom": "7.18.7"
+    },
     "@medusajs/utils@2.22.2": {
       "@graphql-codegen/core": "6.2.2",
       "@graphql-codegen/typescript": "6.1.2"

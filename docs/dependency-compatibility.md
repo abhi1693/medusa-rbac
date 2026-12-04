@@ -32,3 +32,5 @@ The installed dependency tree was audited on 2026-10-30 after this alignment. Th
 Keep the high-severity dependency audit enabled for development and runtime dependencies. Validate a clean locked installation, unit and Admin component tests, PostgreSQL integration tests, the plugin package and a consuming Medusa application's native CLI build. That build must generate query types through Medusa's own schema-to-TypeScript path and compile those declarations; a plugin build alone does not exercise that contract.
 
 Documentation and native source references were reviewed on 2026-10-30. Successful checks apply to the exact lockfile and commit tested; consumers must audit and validate their own installation.
+
+The development lockfile pins `react-router-dom` 7.18.7 under Dashboard 2.22.2. The Dashboard otherwise installs 7.18.2, which includes the affected React Router deserializer. Applications using this Dashboard version manage the same dependency in their own root lockfile. [React Router advisory](https://github.com/advisories/GHSA-qhgm-jj2j-75wj)
