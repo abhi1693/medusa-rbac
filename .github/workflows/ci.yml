@@ -17,6 +17,7 @@ jobs:
   validate:
     uses: abhi1693/actions/.github/workflows/node-ci.yml@v1
     with:
+      enable-cache: true
       node-version: "24"
       checks: '["lint", "typecheck", "test", "build"]'
       scripts: '{"lint":"format:check","typecheck":"typecheck","test":"ci:test","build":"ci:build"}'
