@@ -34,16 +34,24 @@ export async function enforceAdminAccess(
     )
       return next()
     const auth = req.auth_context
-    if (auth?.actor_type !== "user" || !auth.actor_id)
+    const key = auth?.actor_type === "api-key"
+    if (!auth?.actor_id || (!key && auth.actor_type !== "user"))
       return res
         .status(401)
-        .json({ message: "An authenticated staff account is required" })
+        .json({ message: "An authenticated Admin identity is required" })
     res.setHeader("Cache-Control", "no-store")
-    await req.scope
-      .resolve<IUserModuleService>(Modules.USER)
-      .retrieveUser(auth.actor_id, { select: ["id"] })
     const access = req.scope.resolve<AccessControlService>(ACCESS_CONTROL)
-    const principal = await access.principal(auth.actor_id)
+    if (key && !access.configuration.apiKeys)
+      return res.status(401).json({ message: "API key access is disabled" })
+    // Native Admin authentication already checked the secret and its revocation.
+    // Keep the actor namespace intact even if IDs overlap with a staff account.
+    if (!key)
+      await req.scope
+        .resolve<IUserModuleService>(Modules.USER)
+        .retrieveUser(auth.actor_id, { select: ["id"] })
+    const principal = key
+      ? await access.actorPrincipal({ type: "api-key", id: auth.actor_id })
+      : await access.principal(auth.actor_id)
     const native = describeNative(
       req.method,
       req.originalUrl,

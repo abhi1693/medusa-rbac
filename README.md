@@ -139,6 +139,7 @@ Open **Settings → Access management** to inspect roles and permissions, create
 | `routes` | Explicit method/path policies for custom Admin APIs. Paths support named segments such as `:id`; `HEAD` uses the corresponding `GET` policy. Require every listed permission, or set `superuser: true`. |
 | `resources` | Reusable structural profiles and capability policies for application/plugin-owned APIs. Declare collection/item actions, nested resources, commands, actor types and scope requirements once. Unknown operations remain denied. Native and access-management resources cannot be replaced. |
 | `contextResolvers` | Async functions deriving rule context from trusted application data. Actor identity, method and route remain server-owned. |
+| `apiKeys` | Set to `true` to enable role assignments for Medusa secret API keys. Disabled by default. |
 | `actors` | `{ type, validate(id, request), list?(query, request) }` providers for custom actor types. Validation establishes identity; the optional paginated search adapter supplies account-picker results. Native users/customers use their owning Medusa modules. |
 
 ### Resource capabilities
@@ -226,11 +227,36 @@ Use the module's `allows(principal, permission, context)` for application workfl
 
 The module token is `ACCESS_CONTROL` from `@abhi1693/medusa-rbac/modules/access-control`; its service type is exported from `@abhi1693/medusa-rbac/service`. Admin SDK helpers are exported from `@abhi1693/medusa-rbac/admin/access`. The framework-independent storefront client is exported from `@abhi1693/medusa-rbac/client`. Both reuse Medusa authentication.
 
+## Secret API keys
+
+Set `apiKeys: true` in the plugin options and keep Medusa’s native Admin authentication enabled.
+Create a [secret API key](https://docs.medusajs.com/resources/commerce-modules/api-key) for each integration.
+Store the token only in the integration’s secret store. Send it over HTTPS using HTTP Basic with the token as username and an empty password.
+
+As a Superuser, assign an ordinary role through the existing actor API.
+
+1. Find a key by title with `GET /admin/access/actors/api-key?q=Catalog`. Results contain the key ID and display label. Publishable keys are excluded.
+2. Read `GET /admin/access/actors/api-key/{id}` for the current assignment and version.
+3. Send the full role selection to `POST /admin/access/actors/api-key/{id}`. For example, a first assignment uses version zero.
+
+```json
+{ "role_ids": ["<role-id>"], "active": true, "version": 0 }
+```
+
+An unassigned or inactive key has no protected Admin access. Role changes and deactivation take effect on the next request. Medusa enforces token revocation independently.
+Use **Permissions → Check access** to inspect a key’s permission rules.
+
+Keys use the same permission, context, payload and field checks as ordinary roles on supported commerce operations.
+For example, `products.view` permits listing product tags. Creating a tag requires `product_options.manage`.
+A read permission can expose the native response, including personal data. Request fields control selection and do not provide response redaction.
+For custom resources, include `"api-key"` in `actorTypes` and require an explicit permission. Simple `routes` policies remain user-only.
+Keys cannot use staff self-service, Admin layouts, access management, key management or Superuser privileges.
+
 ## Admin and storefront actors
 
 Assignments are keyed by both `actor_type` and `actor_id`. Admin users and storefront customers share the permission engine while retaining separate identity and access records. Custom actor types can register an identity validator backed by their owning module.
 
-Admin APIs require a native `user` identity. The protected Superuser role can only be assigned to admin users. Customer credentials cannot gain Admin access through role assignments, and an identifier reused across actor types does not share grants.
+Protected Admin APIs accept native users and optionally [secret API keys](#secret-api-keys). The protected Superuser role can only be assigned to admin users. Customer credentials cannot gain Admin access through role assignments, and an identifier reused across actor types does not share grants.
 
 Use `GET` or `POST /admin/access/actors/:actor_type/:id` to inspect or update an actor's assignments as a Superuser. Writes require `role_ids`, `active` and the current `version`. Validate storefront routes with Medusa authentication before checking a registered storefront permission:
 
@@ -287,7 +313,7 @@ The role editor groups permissions by area, supports search, group selection and
 
 ## Server guarantees and boundaries
 
-- Every Admin operation requires a native user identity. Customer and secret API-key principals cannot inherit staff access.
+- Customer and secret API-key principals cannot inherit staff access.
 - Ordinary accounts use the reviewed native route/field inventory and explicit extension policies. Unknown operations, workflow execution and API-key management remain denied for those accounts. Active native-user Superusers pass to registered Admin handlers and their native validators, including API keys, workflow execution and previously unmapped plugin routes. Guarded staff deletion retains its delegation and last-Superuser protection.
 - Active staff can manage their personal native Admin layouts. Shared layout changes require `settings.manage`; native actor ownership and bounded field selection remain enforced.
 - Role, invitation and staff administration require an active Superuser. Ordinary roles cannot delegate this authority. The system role and its name are protected, self-deletion is rejected, and transactional locking preserves at least one active Superuser.

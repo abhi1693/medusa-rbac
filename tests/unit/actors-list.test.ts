@@ -323,3 +323,44 @@ it("requires an active Superuser before any actor search", async () => {
   await enforceAdminAccess(h.req, h.res, next)
   expect(h.res.status).toHaveBeenCalledWith(401)
 })
+
+it("lists only secret key metadata and rejects publishable key assignments", async () => {
+  const h = harness("api-key")
+  const provider = createAccessConfig({ apiKeys: true }).actors[0]
+  const keys = {
+    retrieveApiKey: vi
+      .fn()
+      .mockResolvedValueOnce({ type: "publishable" })
+      .mockResolvedValue({ type: "secret" }),
+    listAndCountApiKeys: vi.fn().mockResolvedValue([
+      [
+        { id: "a", title: "Integration", token: "private" },
+        { id: "b", title: " " },
+      ],
+      2,
+    ]),
+  }
+  h.req.scope.resolve = () => keys
+  await expect(provider.validate("a", h.req)).rejects.toThrow("secret API key")
+  await provider.validate("b", h.req)
+  expect(
+    await provider.list!({ q: "test", offset: 0, limit: 2 }, h.req)
+  ).toEqual({
+    actors: [
+      { id: "a", label: "Integration", description: "a" },
+      { id: "b", label: "b", description: "b" },
+    ],
+    count: 2,
+  })
+  await provider.list!({ id: "a", offset: 0, limit: 1 }, h.req)
+  expect(keys.listAndCountApiKeys).toHaveBeenNthCalledWith(
+    1,
+    { type: "secret", q: "test" },
+    { select: ["id", "title"], skip: 0, take: 2, order: { id: "ASC" } }
+  )
+  expect(keys.listAndCountApiKeys).toHaveBeenNthCalledWith(
+    2,
+    { type: "secret", id: "a" },
+    expect.anything()
+  )
+})

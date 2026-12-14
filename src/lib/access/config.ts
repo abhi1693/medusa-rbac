@@ -27,7 +27,7 @@ import {
 } from "./roles"
 import { explainPermission } from "./explain"
 import { immutableConfig } from "./immutable-config"
-import type { ActorProvider } from "./actors"
+import { secretKeyProvider, type ActorProvider } from "./actors"
 
 export type PermissionDefinition = readonly [
   id: string,
@@ -46,6 +46,8 @@ export type PermissionRule = {
 }
 export type RoutePolicy = Policy & { method: string; path: string }
 export type AccessControlOptions = {
+  /** Allow Medusa-authenticated secret keys to use assigned roles. */
+  apiKeys?: boolean
   /** Additional permissions; native permission identifiers cannot be replaced. */
   permissions?: PermissionDefinition[]
   /** Optional application roles managed in code, without automatic assignments. */
@@ -221,7 +223,9 @@ export function createAccessConfig(options: AccessControlOptions = {}) {
       fieldRequirements: [],
     }
   }
-  const actors = options.actors || []
+  const apiKeys = options.apiKeys === true
+  const actors = [...(options.actors || [])]
+  if (apiKeys) actors.push(secretKeyProvider)
   if (
     new Set(actors.map((actor) => actor.type)).size !== actors.length ||
     actors.some(
@@ -237,6 +241,7 @@ export function createAccessConfig(options: AccessControlOptions = {}) {
     )
   return {
     permissions,
+    apiKeys,
     roles,
     ids: [...ids],
     actors,

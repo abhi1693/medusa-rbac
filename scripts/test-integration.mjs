@@ -136,6 +136,7 @@ export type GeneratedQueryChecks = [
       admin: { disable: true },
       projectConfig: { databaseUrl: process.env.DATABASE_URL, http: { jwtSecret: process.env.JWT_SECRET, cookieSecret: process.env.COOKIE_SECRET } },
       plugins: [{ resolve: ${JSON.stringify(root)}, options: {
+        apiKeys: true,
         permissions: [["store.documents.read", "Read account documents", "Storefront"]],
       } }],
     })
