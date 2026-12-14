@@ -11,7 +11,7 @@ explicit export and README image, then verifies the extracted ESM/CommonJS clien
 and its encoded actor request behavior. There is no local release/check script.
 
 1. Choose the next version, update package.json and both package-lock root versions,
-   and add docs/releases/VERSION.md. The current published version is 0.0.1.
+   and add docs/releases/VERSION.md.
 2. Require normal CI and security checks for the reviewed commit. Run **Prepare
    release** with the exact version to build and verify the package and create a
    draft with checksums and provenance. Preparation does not publish to npm.
