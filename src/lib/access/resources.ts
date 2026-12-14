@@ -283,6 +283,14 @@ export function operationAllowed(
     return (
       operation.policy.permissions.length === 0 && !operation.policy.superuser
     )
+  // A key must have an explicit grant, even on authenticated or self routes.
+  if (
+    principal?.actor_type === "api-key" &&
+    (!principal.active ||
+      operation.self ||
+      !operation.policy.permissions.length)
+  )
+    return false
   if (
     principal &&
     isSuperuser(principal) &&
