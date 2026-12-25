@@ -200,6 +200,42 @@
     "methods": ["GET", "POST"]
   },
   {
+    "path": "/admin/events/failed/:id/payload",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/admin/events/failed/:id",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/admin/events/failed/discard",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/admin/events/failed/retry/preview",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/admin/events/failed/retry",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/admin/events/failed",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/admin/events/queue",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/admin/events/subscribers",
+    "methods": ["GET"]
+  },
+  {
+    "path": "/admin/events/summary",
+    "methods": ["GET"]
+  },
+  {
     "path": "/admin/exchanges/:id/cancel",
     "methods": ["POST"]
   },
@@ -1006,6 +1042,14 @@
   {
     "path": "/admin/workflows-executions/:workflow_id/:transaction_id/subscribe",
     "methods": ["GET"]
+  },
+  {
+    "path": "/admin/workflows-executions/:workflow_id/cancel",
+    "methods": ["POST"]
+  },
+  {
+    "path": "/admin/workflows-executions/:workflow_id/compensation/retry",
+    "methods": ["POST"]
   },
   {
     "path": "/admin/workflows-executions/:workflow_id/run",

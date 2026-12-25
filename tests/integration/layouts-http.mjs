@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 
-export async function verifyLayouts(base, fixture) {
+export async function verifyLayouts(base, { fixture, apiKey }) {
   const tokens = {}
   for (const [name, actor] of Object.entries(fixture)) {
     const response = await fetch(`${base}/auth/user/emailpass`, {
@@ -34,6 +34,58 @@ export async function verifyLayouts(base, fixture) {
     )
     return result
   }
+  const actors = "/admin/access/actors/api-key"
+  const found = await request("superuser", actors + "?id=" + apiKey.id)
+  assert.deepEqual(found.actors, [
+    { id: apiKey.id, label: "Catalog integration", description: apiKey.id },
+  ])
+  const assign = (version, role_ids, active = true) =>
+    request("superuser", actors + "/" + apiKey.id, "POST", {
+      version,
+      role_ids,
+      active,
+    })
+  async function useKey(path, expected, body) {
+    const response = await fetch(base + path, {
+      method: body ? "POST" : "GET",
+      headers: {
+        authorization:
+          "Basic " + Buffer.from(apiKey.token + ":").toString("base64"),
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+    })
+    assert.equal(response.status, expected, path + " " + response.status)
+    if (expected === 200)
+      assert.equal(response.headers.get("cache-control"), "no-store")
+  }
+  const tags = "/admin/product-tags"
+  await useKey(tags, 403)
+  await assign(0, [apiKey.reader])
+  await useKey(tags, 200)
+  await useKey("/admin/orders", 403)
+  await useKey(tags, 403, { value: "blocked" })
+  await useKey("/admin/access/me", 403)
+  await useKey("/admin/api-keys", 403)
+  await assign(1, [apiKey.writer])
+  await useKey(tags, 403)
+  await useKey(tags, 200, { value: "authorized" })
+  await useKey("/admin/orders", 200)
+  await useKey("/admin/orders/other", 403)
+  await assign(2, [apiKey.writer], false)
+  await useKey("/admin/orders", 403)
+  await assign(3, [apiKey.reader])
+  await useKey(tags, 200)
+  await request(
+    "superuser",
+    "/admin/api-keys/" + apiKey.id + "/revoke",
+    "POST",
+    {}
+  )
+  await useKey(tags, 401)
+  console.info(
+    "PASS: API key role changes, writes, deactivation and revocation"
+  )
   const zone = "/admin/layouts/product.details/configuration"
   const configuration = (order) => ({
     widgets: { "core:product-general": { section: "main", order } },

@@ -1213,3 +1213,80 @@ it.each(["GET", "HEAD"])(
     expect(mismatched.next).not.toHaveBeenCalled()
   }
 )
+
+function keyHarness(
+  path: string,
+  method = "GET",
+  permissions: string[] = ["products.view"]
+) {
+  const h = harness(path, method, { first_name: "abc" })
+  const config = createAccessConfig({
+    apiKeys: true,
+    resources: [selfProfileResource(["api-key"])],
+  })
+  const actorPrincipal = vi.fn().mockResolvedValue(
+    createPrincipal({
+      actor_type: "api-key",
+      actor_id: "u",
+      is_superuser: false,
+      permissions,
+    })
+  )
+  Object.assign(h.access, {
+    configuration: config,
+    resolveRequest: config.resolveRequest,
+    actorPrincipal,
+  })
+  h.req.auth_context = { actor_type: "api-key", actor_id: "u" }
+  return { ...h, actorPrincipal }
+}
+
+it("checks an independent key assignment and the full set of permissions", async () => {
+  const h = keyHarness("/admin/products")
+  await h.run()
+  expect(h.actorPrincipal).toHaveBeenCalledWith({ type: "api-key", id: "u" })
+  expect(h.access.principal).not.toHaveBeenCalled()
+  expect(h.users.retrieveUser).not.toHaveBeenCalled()
+  expect(h.res.status).toHaveBeenCalledWith(403)
+  const allowed = keyHarness("/admin/products", "GET", [
+    "products.view",
+    "prices.view",
+  ])
+  await allowed.run()
+  expect(allowed.next).toHaveBeenCalledWith()
+  allowed.req.query.fields = "+variants.inventory_quantity"
+  await allowed.run()
+  expect(allowed.res.status).toHaveBeenCalledWith(403)
+})
+
+it("requires active, explicit grants even for authenticated or self operations", async () => {
+  for (const path of [
+    "/admin/stores",
+    "/admin/access/me",
+    "/admin/modules",
+    "/admin/api-keys",
+    "/admin/workflows",
+    "/admin/users",
+    "/admin/unknown",
+  ]) {
+    const h = keyHarness(path, "GET", [...PERMISSION_IDS])
+    await h.run()
+    expect(h.res.status).toHaveBeenCalledWith(403)
+    expect(h.next).not.toHaveBeenCalled()
+  }
+  const self = keyHarness("/admin/profiles/u", "POST", ["products.edit"])
+  await self.run()
+  expect(self.res.status).toHaveBeenCalledWith(403)
+  const custom = keyHarness("/admin/profiles/other", "POST", ["products.edit"])
+  await custom.run()
+  expect(custom.next).toHaveBeenCalledWith()
+  custom.actorPrincipal.mockResolvedValue(
+    createPrincipal({
+      actor_type: "api-key",
+      active: false,
+      is_superuser: false,
+    })
+  )
+  await custom.run()
+  expect(custom.res.status).toHaveBeenCalledWith(403)
+})

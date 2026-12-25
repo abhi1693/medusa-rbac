@@ -65,9 +65,39 @@ export default async function prepareLayouts({ container }: ExecArgs) {
       })
     fixture[name] = { id: user.id, email: user.email, password }
   }
+  const keys = container.resolve(Modules.API_KEY)
+  const key = await keys.createApiKeys({
+    title: "Catalog integration",
+    type: "secret",
+    created_by: superuser.id,
+  })
+  const writer = (
+    await access.mutate(superuser.id, {
+      kind: "create_role",
+      name: "Tag editor",
+      permissions: ["product_options.manage"],
+      rules: [
+        {
+          permission: "orders.view",
+          effect: "allow",
+          conditions: {
+            actor_type: "api-key",
+            method: "GET",
+            route: "/admin/orders",
+          },
+        },
+      ],
+    })
+  ).result as { id: string }
+  const apiKey = {
+    id: key.id,
+    token: key.token,
+    reader: ordinary.id,
+    writer: writer.id,
+  }
   await writeFile(
     process.env.RBAC_LAYOUT_FIXTURE_PATH,
-    JSON.stringify(fixture),
+    JSON.stringify({ fixture, apiKey }),
     { mode: 0o600 }
   )
 }

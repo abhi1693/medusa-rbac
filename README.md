@@ -3,7 +3,7 @@
 [![CI](https://github.com/abhi1693/medusa-rbac/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/abhi1693/medusa-rbac/actions/workflows/ci.yml)
 [![GitHub release](https://img.shields.io/github/v/release/abhi1693/medusa-rbac?sort=semver)](https://github.com/abhi1693/medusa-rbac/releases)
 [![npm version](https://img.shields.io/npm/v/%40abhi1693%2Fmedusa-rbac)](https://www.npmjs.com/package/@abhi1693/medusa-rbac)
-[![Medusa >=2.23.0](https://img.shields.io/badge/Medusa-%E2%89%A52.23.0-7c3aed)](https://docs.medusajs.com/)
+[![Medusa >=2.25.4](https://img.shields.io/badge/Medusa-%E2%89%A52.25.4-7c3aed)](https://docs.medusajs.com/)
 [![Node.js >=22.22.0](https://img.shields.io/badge/Node.js-%E2%89%A522.22.0-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![MIT license](https://img.shields.io/github/license/abhi1693/medusa-rbac)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-abhi1693-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/abhi1693)
@@ -12,7 +12,7 @@ Configurable access control for Medusa v2, with native Admin screens for roles, 
 
 **Superuser is the only built-in role.** Its definition is exported in code, and bootstrap creates and explicitly assigns it to a chosen native Medusa user. Applications can declare additional roles through configuration or create them in Admin/API. Configured roles never assign access automatically.
 
-Requires Medusa **2.23.0 or newer** and Node.js **22.22.0 or newer**. Validation and the native route/field snapshots target Medusa **2.23.0**, without enabling native Enterprise RBAC.
+Requires Medusa **2.25.4 or newer** and Node.js **22.22.0 or newer**. Validation and the native route/field snapshots target Medusa **2.25.4**, without enabling native Enterprise RBAC.
 
 [Install](#install) · [Admin showcase](#admin-showcase) · [Configuration](#configuration-and-extension-points) · [Storefront actors](#admin-and-storefront-actors) · [Server guarantees](#server-guarantees-and-boundaries)
 
@@ -34,13 +34,13 @@ Requires Medusa **2.23.0 or newer** and Node.js **22.22.0 or newer**. Validation
 Install the versioned package from npm:
 
 ```sh
-npm install @abhi1693/medusa-rbac@0.0.1
+npm install @abhi1693/medusa-rbac@0.0.5
 ```
 
 The npm package includes built server, Admin and storefront-client exports. Published GitHub releases provide the same package as a downloadable archive, with checksums and build provenance:
 
 ```sh
-npm install 'https://github.com/abhi1693/medusa-rbac/releases/download/v0.0.1/abhi1693-medusa-rbac-0.0.1.tgz'
+npm install 'https://github.com/abhi1693/medusa-rbac/releases/download/v0.0.5/abhi1693-medusa-rbac-0.0.5.tgz'
 ```
 
 To install a source revision, use Git pinned to a reviewed commit:
@@ -51,7 +51,7 @@ npm install 'git+https://github.com/abhi1693/medusa-rbac.git#<commit>'
 
 The Git dependency runs `prepare` to build server and Admin extensions. npm and release archives already contain those build outputs. All methods install the package as `@abhi1693/medusa-rbac`.
 
-For Medusa 2.23.0, review the [dependency compatibility configuration](https://github.com/abhi1693/medusa-rbac/blob/master/docs/dependency-compatibility.md). npm applies dependency overrides from your application's root `package.json`; installing this plugin does not apply the repository's overrides to your application.
+For Medusa 2.25.4, review the [dependency compatibility configuration](https://github.com/abhi1693/medusa-rbac/blob/master/docs/dependency-compatibility.md). npm applies dependency overrides from your application's root `package.json`; installing this plugin does not apply the repository's overrides to your application.
 
 If npm reports that this dependency's `prepare` script was skipped, review the pinned commit and its build script, then approve that dependency's install scripts:
 
@@ -139,6 +139,7 @@ Open **Settings → Access management** to inspect roles and permissions, create
 | `routes` | Explicit method/path policies for custom Admin APIs. Paths support named segments such as `:id`; `HEAD` uses the corresponding `GET` policy. Require every listed permission, or set `superuser: true`. |
 | `resources` | Reusable structural profiles and capability policies for application/plugin-owned APIs. Declare collection/item actions, nested resources, commands, actor types and scope requirements once. Unknown operations remain denied. Native and access-management resources cannot be replaced. |
 | `contextResolvers` | Async functions deriving rule context from trusted application data. Actor identity, method and route remain server-owned. |
+| `apiKeys` | Set to `true` to enable role assignments for Medusa secret API keys. Disabled by default. |
 | `actors` | `{ type, validate(id, request), list?(query, request) }` providers for custom actor types. Validation establishes identity; the optional paginated search adapter supplies account-picker results. Native users/customers use their owning Medusa modules. |
 
 ### Resource capabilities
@@ -226,11 +227,36 @@ Use the module's `allows(principal, permission, context)` for application workfl
 
 The module token is `ACCESS_CONTROL` from `@abhi1693/medusa-rbac/modules/access-control`; its service type is exported from `@abhi1693/medusa-rbac/service`. Admin SDK helpers are exported from `@abhi1693/medusa-rbac/admin/access`. The framework-independent storefront client is exported from `@abhi1693/medusa-rbac/client`. Both reuse Medusa authentication.
 
+## Secret API keys
+
+Set `apiKeys: true` in the plugin options and keep Medusa’s native Admin authentication enabled.
+Create a [secret API key](https://docs.medusajs.com/resources/commerce-modules/api-key) for each integration.
+Store the token only in the integration’s secret store. Send it over HTTPS using HTTP Basic with the token as username and an empty password.
+
+As a Superuser, assign an ordinary role through the existing actor API.
+
+1. Find a key by title with `GET /admin/access/actors/api-key?q=Catalog`. Results contain the key ID and display label. Publishable keys are excluded.
+2. Read `GET /admin/access/actors/api-key/{id}` for the current assignment and version.
+3. Send the full role selection to `POST /admin/access/actors/api-key/{id}`. For example, a first assignment uses version zero.
+
+```json
+{ "role_ids": ["<role-id>"], "active": true, "version": 0 }
+```
+
+An unassigned or inactive key has no protected Admin access. Role changes and deactivation take effect on the next request. Medusa enforces token revocation independently.
+Use **Permissions → Check access** to inspect a key’s permission rules.
+
+Keys use the same permission, context, payload and field checks as ordinary roles on supported commerce operations.
+For example, `products.view` permits listing product tags. Creating a tag requires `product_options.manage`.
+A read permission can expose the native response, including personal data. Request fields control selection and do not provide response redaction.
+For custom resources, include `"api-key"` in `actorTypes` and require an explicit permission. Simple `routes` policies remain user-only.
+Keys cannot use staff self-service, Admin layouts, access management, key management or Superuser privileges.
+
 ## Admin and storefront actors
 
 Assignments are keyed by both `actor_type` and `actor_id`. Admin users and storefront customers share the permission engine while retaining separate identity and access records. Custom actor types can register an identity validator backed by their owning module.
 
-Admin APIs require a native `user` identity. The protected Superuser role can only be assigned to admin users. Customer credentials cannot gain Admin access through role assignments, and an identifier reused across actor types does not share grants.
+Protected Admin APIs accept native users and optionally [secret API keys](#secret-api-keys). The protected Superuser role can only be assigned to admin users. Customer credentials cannot gain Admin access through role assignments, and an identifier reused across actor types does not share grants.
 
 Use `GET` or `POST /admin/access/actors/:actor_type/:id` to inspect or update an actor's assignments as a Superuser. Writes require `role_ids`, `active` and the current `version`. Validate storefront routes with Medusa authentication before checking a registered storefront permission:
 
@@ -287,7 +313,7 @@ The role editor groups permissions by area, supports search, group selection and
 
 ## Server guarantees and boundaries
 
-- Every Admin operation requires a native user identity. Customer and secret API-key principals cannot inherit staff access.
+- Customer and secret API-key principals cannot inherit staff access.
 - Ordinary accounts use the reviewed native route/field inventory and explicit extension policies. Unknown operations, workflow execution and API-key management remain denied for those accounts. Active native-user Superusers pass to registered Admin handlers and their native validators, including API keys, workflow execution and previously unmapped plugin routes. Guarded staff deletion retains its delegation and last-Superuser protection.
 - Active staff can manage their personal native Admin layouts. Shared layout changes require `settings.manage`; native actor ownership and bounded field selection remain enforced.
 - Role, invitation and staff administration require an active Superuser. Ordinary roles cannot delegate this authority. The system role and its name are protected, self-deletion is rejected, and transactional locking preserves at least one active Superuser.

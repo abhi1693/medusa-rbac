@@ -96,3 +96,7 @@ Local verification uses an isolated source snapshot, generated server/Admin buil
 ## Medusa 2.23.0
 
 The route inventory scans Medusa's native Admin handlers. Enterprise RBAC routes now live outside the Admin namespace. The two new audit-log reads have no ordinary-staff capability. Store query defaults add the supported locales and locale relations. The Dashboard now submits profile edits to the current-user endpoint. Its handler selects the actor from the authentication context. The plugin carries forward its existing writable profile fields and limited response projection for this route, including for inactive staff. [Native user handler](https://github.com/medusajs/medusa/blob/v2.23.0/packages/medusa/src/api/admin/users/me/route.ts)
+
+## Medusa 2.25.4
+
+The failed-event, event-queue, workflow cancel and compensation-retry routes have no ordinary-staff capability and stay restricted to Superuser. Medusa's customer export defaults select order totals and emails. The field snapshot omits that list so `customers.view` does not grant order data; customer export itself remains denied. [Medusa 2.25.4 release](https://github.com/medusajs/medusa/releases/tag/v2.25.4)

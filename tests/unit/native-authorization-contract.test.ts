@@ -103,6 +103,21 @@ const observeEnforcement = async (
 
 // This fixture was captured through the public policy export of the installed
 // reviewed 4981e92 package. It contains outcomes, not its implementation.
+// Event replay and workflow control have no ordinary-staff capability.
+const superuserRoutes = [
+  "GET /admin/events/failed",
+  "GET /admin/events/failed/:id",
+  "GET /admin/events/failed/:id/payload",
+  "GET /admin/events/queue",
+  "GET /admin/events/subscribers",
+  "GET /admin/events/summary",
+  "POST /admin/events/failed/discard",
+  "POST /admin/events/failed/retry",
+  "POST /admin/events/failed/retry/preview",
+  "POST /admin/workflows-executions/:workflow_id/cancel",
+  "POST /admin/workflows-executions/:workflow_id/compensation/retry",
+]
+
 describe("reviewed native authorization contract", () => {
   it("covers every method of the pinned native route catalog", () => {
     // Medusa moved Enterprise RBAC endpoints outside the /admin namespace.
@@ -114,6 +129,7 @@ describe("reviewed native authorization contract", () => {
       "GET /admin/audit-logs",
       "GET /admin/audit-logs/:id",
       "POST /admin/users/me",
+      ...superuserRoutes,
     ]
     const expected = inventory.flatMap(({ path, methods }) =>
       methods.map((method) => `${method} ${path}`)
@@ -163,6 +179,27 @@ describe("reviewed native authorization contract", () => {
       })
     }
   )
+
+  it.each(superuserRoutes)(
+    "keeps %s restricted to Superuser",
+    async (entry) => {
+      const [method, route] = entry.split(" ")
+      const path = route.replace(/:[^/]+/g, "example")
+      expect(await observeEnforcement(method, path, "staff")).toEqual({
+        allowed: false,
+        status: 403,
+      })
+      expect(await observeEnforcement(method, path, "superuser")).toEqual({
+        allowed: true,
+        status: 200,
+      })
+    }
+  )
+
+  it("does not expose customer-export order fields to customer readers", () => {
+    for (const field of ["orders.total", "orders.email", "*orders"])
+      expect(validateFieldSelection("customers", field)).toBe(false)
+  })
 
   it.each(contract.routes)(
     "$method $route preserves its reviewed capability requirements",

@@ -4,7 +4,7 @@ import path from "node:path"
 
 const require = createRequire(import.meta.url)
 const medusa = require("@medusajs/medusa/package.json")
-if (medusa.version !== "2.23.0") {
+if (medusa.version !== "2.25.4") {
   throw new Error(
     "Review RBAC route and field policies before accepting another Medusa version"
   )
@@ -59,7 +59,8 @@ for (const entry of await readdir(base, { withFileTypes: true })) {
   const values = []
   // Read evaluated exports: native names vary and arrays may contain spreads.
   for (const [name, value] of Object.entries(queryConfig)) {
-    if (/Role|Rbac|Policy/.test(name)) continue
+    // The denied customer export joins orders; customer readers must not gain them.
+    if (/Role|Rbac|Policy|ExportCustomer/.test(name)) continue
     if (
       Array.isArray(value) &&
       value.every((field) => typeof field === "string")

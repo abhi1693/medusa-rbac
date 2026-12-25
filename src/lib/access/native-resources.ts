@@ -306,7 +306,7 @@ function compileNative(
   return {
     key: resource,
     root: resource,
-    actorTypes: ["user"],
+    actorTypes: ["user", "api-key"],
     profile,
     operations,
   }

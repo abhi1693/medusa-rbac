@@ -11,7 +11,7 @@ explicit export and README image, then verifies the extracted ESM/CommonJS clien
 and its encoded actor request behavior. There is no local release/check script.
 
 1. Choose the next version, update package.json and both package-lock root versions,
-   and add docs/releases/VERSION.md. The current published version is 0.0.1.
+   and add docs/releases/VERSION.md.
 2. Require normal CI and security checks for the reviewed commit. Run **Prepare
    release** with the exact version to build and verify the package and create a
    draft with checksums and provenance. Preparation does not publish to npm.
@@ -42,4 +42,4 @@ Normal Node CI and Security continue to use the existing actions v1 workflows.
 
 ## Compatibility baseline
 
-Medusa 2.23.0, UI 4.3.0, React 19.3.1 and Vite 8.3.8 are the pinned build and native snapshot baseline. Regenerate and review the route and field snapshots for each upgrade. Validate the plugin build and the consuming host against the same dependency tree. [Medusa release notes](https://github.com/medusajs/medusa/releases/tag/v2.23.0)
+Medusa 2.25.4, UI 4.3.11, React 19.3.1 and Vite 8.4.6 are the pinned build and native snapshot baseline. Regenerate and review the route and field snapshots for each upgrade. Validate the plugin build and the consuming host against the same dependency tree. [Medusa release notes](https://github.com/medusajs/medusa/releases/tag/v2.23.0)
