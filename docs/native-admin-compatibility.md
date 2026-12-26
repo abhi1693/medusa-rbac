@@ -100,3 +100,5 @@ The route inventory scans Medusa's native Admin handlers. Enterprise RBAC routes
 ## Medusa 2.25.4
 
 The failed-event, event-queue, workflow cancel and compensation-retry routes have no ordinary-staff capability and stay restricted to Superuser. Medusa's customer export defaults select order totals and emails. The field snapshot omits that list so `customers.view` does not grant order data; customer export itself remains denied. [Medusa 2.25.4 release](https://github.com/medusajs/medusa/releases/tag/v2.25.4)
+
+Sorting can reveal values without selecting them. Ordinary accounts can use `order` only with one column from the resource's reviewed field catalog, with an optional `-` prefix. The sort column needs the same extra permissions as the matching field, such as `inventory.view` for inventory values. Other sort requests return 403. This also applies to `order` on registered extension resources, so declare sortable columns in the resource's `fields`. Superuser requests go to the native validator, which [applies its own field restrictions to sorting since 2.24.0](https://github.com/medusajs/medusa/pull/18159).

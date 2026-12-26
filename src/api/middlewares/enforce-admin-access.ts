@@ -16,6 +16,7 @@ import {
   nativeFieldSelection,
   nativePromotionRuleValue,
   validateFieldSelection,
+  validateSortSelection,
 } from "../../lib/access/policy"
 
 export async function enforceAdminAccess(
@@ -86,8 +87,9 @@ export async function enforceAdminAccess(
     if (descriptor.action.forceFields)
       req.query.fields = descriptor.action.forceFields.join(",")
     const fallback = descriptor.action.fallbackFields
-    if (fallback && (!principal.active || !fallback.permissions.every(allowed)))
-      req.query.fields = fallback.fields.join(",")
+    const restricted =
+      fallback && (!principal.active || !fallback.permissions.every(allowed))
+    if (restricted) req.query.fields = fallback.fields.join(",")
     if (["GET", "HEAD"].includes(req.method)) {
       const ruleValue = nativePromotionRuleValue(
         descriptor.resource,
@@ -113,13 +115,28 @@ export async function enforceAdminAccess(
         return res
           .status(403)
           .json({ message: "This field selection is not allowed" })
+      if (
+        !validateSortSelection(
+          descriptor.fieldResource,
+          req.query.order,
+          restricted
+            ? fallback.fields
+            : (descriptor.action.forceFields ?? descriptor.fields)
+        )
+      )
+        return res
+          .status(403)
+          .json({ message: "Sorting by this field is not allowed" })
     }
     if (
-      typeof req.query.fields === "string" &&
-      descriptor.fieldRequirements.some(
-        (requirement) =>
-          requirement.pattern.test(req.query.fields as string) &&
-          !requirement.permissions.every(allowed)
+      [req.query.fields, req.query.order].some(
+        (selection) =>
+          typeof selection === "string" &&
+          descriptor.fieldRequirements.some(
+            (requirement) =>
+              requirement.pattern.test(selection) &&
+              !requirement.permissions.every(allowed)
+          )
       )
     )
       return res.status(403).json({

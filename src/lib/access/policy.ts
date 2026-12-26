@@ -231,3 +231,16 @@ export function validateFieldSelection(
     return allowed.has(name) || allowed.has(`*${name}`)
   })
 }
+
+/** Sorting reveals values, so a sort key needs the same access as selecting it. */
+export function validateSortSelection(
+  resource: string,
+  order: unknown,
+  override?: readonly string[]
+): boolean {
+  if (order === undefined) return true
+  // Native list routes accept one column with an optional descending prefix.
+  if (typeof order !== "string" || !/^-?[a-z]\w*(?:\.\w+)*$/i.test(order))
+    return false
+  return validateFieldSelection(resource, order.replace(/^-/, ""), override)
+}
