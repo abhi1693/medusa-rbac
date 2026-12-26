@@ -295,7 +295,7 @@ it("makes an open editor read-only after live management access is revoked", asy
   expect(
     screen.queryByRole("button", { name: "Save role" })
   ).not.toBeInTheDocument()
-  await user.click(screen.getByRole("button", { name: "Close" }))
+  await user.click(screen.getByText("Close", { selector: "button" }))
 })
 
 it("paginates assigned accounts without dropping the role detail", async () => {

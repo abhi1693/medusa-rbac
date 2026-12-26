@@ -379,21 +379,13 @@ test("nested and batch writes require their sensitive action grants", () => {
 test("native route snapshot matches installed Medusa route methods", () => {
   assert.equal(
     nativeRequire("@medusajs/medusa/package.json").version,
-    "2.22.2",
+    "2.25.4",
     "Review native RBAC policies and regenerate the snapshot before upgrading Medusa"
   )
   const base = path.dirname(
     nativeRequire.resolve("@medusajs/medusa/package.json")
   )
   for (const route of inventory) {
-    // Reviewed additive 2.22.4 bootstrap endpoint; absent from the pinned 2.22.2.
-    if (
-      route.path === "/admin/modules" &&
-      nativeRequire("@medusajs/medusa/package.json").version === "2.22.2"
-    ) {
-      assert.deepEqual(route.methods, ["GET"])
-      continue
-    }
     const file = path.join(
       base,
       "dist/api",
@@ -415,7 +407,7 @@ test("native route snapshot matches installed Medusa route methods", () => {
 test("field snapshot includes evaluated native exports with different names and spreads", () => {
   assert.equal(
     nativeRequire("@medusajs/dashboard/package.json").version,
-    "2.22.2",
+    "2.25.4",
     "Review native field selections before upgrading Dashboard"
   )
   const base = path.join(
@@ -427,7 +419,7 @@ test("field snapshot includes evaluated native exports with different names and 
     const expected = [
       ...new Set(
         Object.entries(config).flatMap(([name, value]) =>
-          !/Role|Rbac|Policy/.test(name) &&
+          !/Role|Rbac|Policy|ExportCustomer/.test(name) &&
           Array.isArray(value) &&
           value.every((field) => typeof field === "string")
             ? value

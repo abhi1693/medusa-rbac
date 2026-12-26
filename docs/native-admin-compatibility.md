@@ -92,3 +92,13 @@ Superuser recognition requires an active native staff principal resolved from cu
 The permission catalog and personal-access response include one backend-owned `superuser_authority` description. Personal access, role details, the catalog and diagnostics use that response, while all permission labels/identifiers come from the configured registry. The catalog is finite; API keys, workflows and unmapped Admin handlers are covered by the broader authority, not invented assignable grants. Ordinary accounts keep their existing explicit-grant/rule representation.
 
 Local verification uses an isolated source snapshot, generated server/Admin builds, unit/component coverage and native HTTP integration with a disposable database. It does not certify a signed-in browser journey against a separately running merchant package. Runtime activation and browser coverage must be reported separately.
+
+## Medusa 2.23.0
+
+The route inventory scans Medusa's native Admin handlers. Enterprise RBAC routes now live outside the Admin namespace. The two new audit-log reads have no ordinary-staff capability. Store query defaults add the supported locales and locale relations. The Dashboard now submits profile edits to the current-user endpoint. Its handler selects the actor from the authentication context. The plugin carries forward its existing writable profile fields and limited response projection for this route, including for inactive staff. [Native user handler](https://github.com/medusajs/medusa/blob/v2.23.0/packages/medusa/src/api/admin/users/me/route.ts)
+
+## Medusa 2.25.4
+
+The failed-event, event-queue, workflow cancel and compensation-retry routes have no ordinary-staff capability and stay restricted to Superuser. Medusa's customer export defaults select order totals and emails. The field snapshot omits that list so `customers.view` does not grant order data; customer export itself remains denied. [Medusa 2.25.4 release](https://github.com/medusajs/medusa/releases/tag/v2.25.4)
+
+Sorting can reveal values without selecting them. Ordinary accounts can use `order` only with one column from the resource's reviewed field catalog, with an optional `-` prefix. The sort column needs the same extra permissions as the matching field, such as `inventory.view` for inventory values. Other sort requests return 403. This also applies to `order` on registered extension resources, so declare sortable columns in the resource's `fields`. Superuser requests go to the native validator, which [applies its own field restrictions to sorting since 2.24.0](https://github.com/medusajs/medusa/pull/18159).

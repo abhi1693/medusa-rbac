@@ -178,7 +178,7 @@ it.each(["inactive", "superuser", "no_match", "allow", "deny"])(
         },
       })
     )
-    await user.click(screen.getByRole("button", { name: "Close" }))
+    await user.click(screen.getByText("Close", { selector: "button" }))
     await waitFor(() =>
       expect(
         screen.queryByRole("heading", { name: "Check permission" })

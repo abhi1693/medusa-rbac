@@ -1290,3 +1290,58 @@ it("requires active, explicit grants even for authenticated or self operations",
   await custom.run()
   expect(custom.res.status).toHaveBeenCalledWith(403)
 })
+it.each([
+  ["/admin/products", "-created_at", ["products.view", "prices.view"], null],
+  [
+    "/admin/products",
+    "variants.prices.amount",
+    ["products.view", "prices.view"],
+    "sort",
+  ],
+  ["/admin/customers", "-orders.total", ["customers.view"], "sort"],
+  ["/admin/customers", ["email"], ["customers.view"], "sort"],
+  [
+    "/admin/products/p/variants",
+    "inventory_quantity",
+    ["products.view", "prices.view"],
+    "field",
+  ],
+  [
+    "/admin/products/p/variants",
+    "inventory_quantity",
+    ["products.view", "prices.view", "inventory.view"],
+    null,
+  ],
+  // Ordinary accounts without settings access only receive store id and name.
+  ["/admin/stores", "name", [], null],
+  ["/admin/stores", "created_at", [], "sort"],
+  ["/admin/stores", "created_at", ["settings.view"], null],
+])("checks sorting %s by %s with %j", async (path, order, granted, denial) => {
+  const h = ordinaryHarness(path)
+  h.req.query.order = order
+  h.access.principal.mockResolvedValue({
+    ...principal,
+    is_superuser: false,
+    permissions: granted,
+  })
+  await h.run()
+  if (!denial) {
+    expect(h.next).toHaveBeenCalledWith()
+    expect(h.req.query.order).toBe(order)
+  } else {
+    expect(h.res.status).toHaveBeenCalledWith(403)
+    expect(h.res.json).toHaveBeenCalledWith({
+      message:
+        denial === "sort"
+          ? "Sorting by this field is not allowed"
+          : "Additional permissions are required for these fields",
+    })
+    expect(h.next).not.toHaveBeenCalled()
+  }
+})
+it("leaves Superuser sorting to the native validator", async () => {
+  const h = harness("/admin/customers")
+  h.req.query.order = "orders.total"
+  await h.run()
+  expect(h.next).toHaveBeenCalledWith()
+})

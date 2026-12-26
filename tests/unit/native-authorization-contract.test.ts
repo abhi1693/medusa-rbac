@@ -30,7 +30,8 @@ type ActorScenario = "anonymous" | "inactive" | "staff" | "superuser"
 const observeEnforcement = async (
   method: string,
   path: string,
-  scenario: ActorScenario
+  scenario: ActorScenario,
+  body: unknown = {}
 ) => {
   let status = 200
   let allowed = false
@@ -57,7 +58,7 @@ const observeEnforcement = async (
   const request = {
     originalUrl: path,
     method,
-    body: {},
+    body,
     query: {},
     auth_context:
       scenario === "anonymous"
@@ -102,15 +103,102 @@ const observeEnforcement = async (
 
 // This fixture was captured through the public policy export of the installed
 // reviewed 4981e92 package. It contains outcomes, not its implementation.
+// Event replay and workflow control have no ordinary-staff capability.
+const superuserRoutes = [
+  "GET /admin/events/failed",
+  "GET /admin/events/failed/:id",
+  "GET /admin/events/failed/:id/payload",
+  "GET /admin/events/queue",
+  "GET /admin/events/subscribers",
+  "GET /admin/events/summary",
+  "POST /admin/events/failed/discard",
+  "POST /admin/events/failed/retry",
+  "POST /admin/events/failed/retry/preview",
+  "POST /admin/workflows-executions/:workflow_id/cancel",
+  "POST /admin/workflows-executions/:workflow_id/compensation/retry",
+]
+
 describe("reviewed native authorization contract", () => {
   it("covers every method of the pinned native route catalog", () => {
-    const actual = contract.routes.map(
-      ({ route, method }) => `${method} ${route}`
+    // Medusa moved Enterprise RBAC endpoints outside the /admin namespace.
+    const retained = contract.routes.filter(
+      ({ route }) => !route.startsWith("/admin/rbac/")
     )
+    const actual = [
+      ...retained.map(({ route, method }) => `${method} ${route}`),
+      "GET /admin/audit-logs",
+      "GET /admin/audit-logs/:id",
+      "POST /admin/users/me",
+      ...superuserRoutes,
+    ]
     const expected = inventory.flatMap(({ path, methods }) =>
       methods.map((method) => `${method} ${path}`)
     )
     expect(actual.sort()).toEqual(expected.sort())
+  })
+
+  it("applies existing self-profile limits to the native current-user write", async () => {
+    const route = "/admin/users/me"
+    for (const actor of ["staff", "inactive"] as const) {
+      const result = await observeEnforcement("POST", route, actor, {
+        first_name: "Updated",
+      })
+      expect(result).toEqual({
+        allowed: true,
+        status: 200,
+        fields: "id,email,first_name,last_name,avatar_url",
+      })
+      for (const body of [
+        null,
+        [],
+        "invalid",
+        { id: "other" },
+        { metadata: {} },
+      ])
+        expect(await observeEnforcement("POST", route, actor, body)).toEqual({
+          allowed: false,
+          status: 403,
+        })
+    }
+    expect(await observeEnforcement("POST", route, "anonymous")).toEqual({
+      allowed: false,
+      status: 401,
+    })
+  })
+
+  it.each(["/admin/audit-logs", "/admin/audit-logs/example"])(
+    "keeps %s restricted to Superuser",
+    async (route) => {
+      expect(await observeEnforcement("GET", route, "staff")).toEqual({
+        allowed: false,
+        status: 403,
+      })
+      expect(await observeEnforcement("GET", route, "superuser")).toEqual({
+        allowed: true,
+        status: 200,
+      })
+    }
+  )
+
+  it.each(superuserRoutes)(
+    "keeps %s restricted to Superuser",
+    async (entry) => {
+      const [method, route] = entry.split(" ")
+      const path = route.replace(/:[^/]+/g, "example")
+      expect(await observeEnforcement(method, path, "staff")).toEqual({
+        allowed: false,
+        status: 403,
+      })
+      expect(await observeEnforcement(method, path, "superuser")).toEqual({
+        allowed: true,
+        status: 200,
+      })
+    }
+  )
+
+  it("does not expose customer-export order fields to customer readers", () => {
+    for (const field of ["orders.total", "orders.email", "*orders"])
+      expect(validateFieldSelection("customers", field)).toBe(false)
   })
 
   it.each(contract.routes)(

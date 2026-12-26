@@ -4,6 +4,7 @@ import {
   isBootstrapRead,
   normalizedPath,
   validateFieldSelection,
+  validateSortSelection,
   additionalWritePermissions,
   isSelfProfileUpdate,
   can,
@@ -235,4 +236,64 @@ it("applies contextual deny rules through the public policy helper", () => {
   const policy = policyFor("GET", "/admin/orders")!
   expect(can(principal, policy, { region_id: "blocked" })).toBe(false)
   expect(can(principal, policy, { region_id: "allowed" })).toBe(true)
+})
+it("allows the native Dashboard sort keys and nothing outside the field catalog", () => {
+  // Sort keys declared by the Dashboard 2.25.4 tables.
+  const dates = ["created_at", "updated_at"]
+  for (const [resource, keys] of Object.entries({
+    "api-keys": ["title", "revoked_at", ...dates],
+    campaigns: ["name", ...dates],
+    collections: ["title", "handle", ...dates],
+    currencies: ["code", "name"],
+    "customer-groups": ["name", ...dates],
+    customers: ["email", "first_name", "last_name", "has_account", ...dates],
+    "inventory-items": [
+      "sku",
+      "title",
+      "stocked_quantity",
+      "reserved_quantity",
+      "available_quantity",
+    ],
+    locales: ["code", "name"],
+    orders: ["display_id", ...dates],
+    "price-lists": ["title", "status", ...dates],
+    "product-options": ["title", "rank", "value", ...dates],
+    "product-tags": ["value", ...dates],
+    "product-types": ["value", ...dates],
+    "product-variants": ["variant_rank", "title", "sku", ...dates],
+    products: ["title", "status", ...dates],
+    promotions: ["code", "type", ...dates],
+    "refund-reasons": ["code", "label", "description"],
+    regions: ["name", ...dates],
+    reservations: dates,
+    "return-reasons": ["value", "label", "description"],
+    "sales-channels": ["name", "description", "is_disabled", ...dates],
+    "shipping-option-types": ["code", "label", "description", ...dates],
+    "shipping-profiles": ["name", "type", ...dates],
+    "tax-regions": ["country_code"],
+    users: ["email", "first_name", "last_name", ...dates],
+  }))
+    for (const key of keys)
+      for (const order of [key, `-${key}`])
+        expect(
+          validateSortSelection(resource, order),
+          `${resource} ${order}`
+        ).toBe(true)
+  expect(validateSortSelection("unknown", undefined)).toBe(true)
+  for (const order of [
+    "",
+    "-",
+    "--title",
+    "+title",
+    " title",
+    "title,status",
+    "*variants",
+    "variants.prices.amount",
+    ["title"],
+    { title: "ASC" },
+  ])
+    expect(validateSortSelection("products", order)).toBe(false)
+  expect(validateSortSelection("customers", "orders.total")).toBe(false)
+  expect(validateSortSelection("unknown", "id")).toBe(false)
+  expect(validateSortSelection("products", "id", ["title"])).toBe(false)
 })
